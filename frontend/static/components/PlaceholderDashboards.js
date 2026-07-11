@@ -1,6 +1,6 @@
-// Placeholder dashboards — real content is built in later milestones
-// (Milestone 4: Staff Dashboard, Milestone 5: User Dashboard). For now
-// these just prove the role-based redirect + route guard works.
+// Placeholder dashboard — real content comes in Milestone 5 (User
+// Dashboard). StaffDashboard now has its own real implementation in
+// components/StaffDashboard.js.
 
 function makeDashboard(title) {
     return {
@@ -18,5 +18,4 @@ function makeDashboard(title) {
     };
 }
 
-const StaffDashboard = makeDashboard('Trek Staff Dashboard');
 const UserDashboard = makeDashboard('Trekker Dashboard');
