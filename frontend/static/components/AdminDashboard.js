@@ -26,6 +26,11 @@ const AdminDashboard = {
             // Assign-staff modal state
             assigningTrekId: null,
             assignStaffId: '',
+
+            // Background job trigger state
+            jobBusy: false,
+            reportYear: new Date().getFullYear(),
+            reportMonth: new Date().getMonth() + 1, // JS months are 0-indexed
         };
     },
     template: `
@@ -70,6 +75,29 @@ const AdminDashboard = {
                             <h6>Bookings by Status</h6>
                             <div v-for="(count, status) in stats.bookings_by_status" :key="status">{{ status }}: {{ count }}</div>
                         </div>
+                    </div>
+                </div>
+
+                <div class="card p-3 mt-3">
+                    <h6>Background Jobs</h6>
+                    <p class="small text-muted">
+                        These normally run automatically (daily reminders at 8 AM,
+                        monthly report on the 1st) — these buttons trigger them
+                        on demand instead. Emails land in MailHog
+                        (<a href="http://localhost:8025" target="_blank">localhost:8025</a>).
+                    </p>
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <button class="btn btn-outline-primary btn-sm" :disabled="jobBusy" @click="triggerDailyReminders">
+                            Send Daily Reminders Now
+                        </button>
+
+                        <select v-model.number="reportMonth" class="form-select form-select-sm" style="width:auto;">
+                            <option v-for="m in 12" :key="m" :value="m">{{ m }}</option>
+                        </select>
+                        <input v-model.number="reportYear" type="number" class="form-control form-control-sm" style="width:90px;">
+                        <button class="btn btn-outline-primary btn-sm" :disabled="jobBusy" @click="triggerMonthlyReport">
+                            Send Monthly Report Now
+                        </button>
                     </div>
                 </div>
             </div>
@@ -336,6 +364,31 @@ const AdminDashboard = {
             if (!r.ok) { this.error = data.message; return; }
             this.loadStaff();
             this.loadUsers();
+        },
+
+        async triggerDailyReminders() {
+            this.error = ''; this.message = '';
+            this.jobBusy = true;
+            try {
+                const r = await apiFetch('/admin/jobs/trigger-daily-reminders', { method: 'POST' });
+                const data = await r.json();
+                if (!r.ok) { this.error = data.message; return; }
+                this.message = `${data.message} — check MailHog (localhost:8025) shortly.`;
+            } finally {
+                this.jobBusy = false;
+            }
+        },
+        async triggerMonthlyReport() {
+            this.error = ''; this.message = '';
+            this.jobBusy = true;
+            try {
+                const r = await apiFetch(`/admin/jobs/trigger-monthly-report?year=${this.reportYear}&month=${this.reportMonth}`, { method: 'POST' });
+                const data = await r.json();
+                if (!r.ok) { this.error = data.message; return; }
+                this.message = `${data.message} — check MailHog (localhost:8025) shortly.`;
+            } finally {
+                this.jobBusy = false;
+            }
         },
     }
 };

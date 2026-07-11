@@ -19,6 +19,11 @@ const UserDashboard = {
             cardNumber: '',
             cardExpiry: '',
             cardCvv: '',
+
+            // CSV export state
+            exportStatus: null,   // null | 'PENDING' | 'READY'
+            exportFilename: null,
+            exportPolling: null,
         };
     },
     template: `
@@ -78,6 +83,15 @@ const UserDashboard = {
 
             <!-- HISTORY -->
             <div v-if="activeTab === 'history'">
+                <div class="mb-3">
+                    <button class="btn btn-outline-primary btn-sm" :disabled="exportStatus === 'PENDING'" @click="startExport">
+                        {{ exportStatus === 'PENDING' ? 'Preparing export...' : 'Export History as CSV' }}
+                    </button>
+                    <button v-if="exportStatus === 'READY'" class="btn btn-success btn-sm ms-2" @click="downloadExport">
+                        Download CSV
+                    </button>
+                </div>
+
                 <table class="table table-striped">
                     <thead><tr><th>Trek</th><th>Location</th><th>Dates</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
                     <tbody>
@@ -224,5 +238,54 @@ const UserDashboard = {
             setAuth(auth);
             this.auth = auth;
         },
-    }
+
+        async startExport() {
+            this.error = ''; this.message = '';
+            this.exportStatus = 'PENDING';
+            this.exportFilename = null;
+
+            const r = await apiFetch('/user/export-csv', { method: 'POST' });
+            const data = await r.json();
+            if (!r.ok) { this.error = data.message; this.exportStatus = null; return; }
+
+            const taskId = data.task_id;
+            // Poll every 1.5s until the export is ready. A real export
+            // finishes almost instantly for this app's data sizes, but
+            // polling (rather than assuming it's done) is what makes
+            // this genuinely asynchronous — matches the spec's
+            // "notify users once export is complete."
+            this.exportPolling = setInterval(async () => {
+                const statusRes = await apiFetch(`/user/export-csv/status/${taskId}`);
+                const statusData = await statusRes.json();
+                if (statusData.status === 'SUCCESS') {
+                    clearInterval(this.exportPolling);
+                    this.exportPolling = null;
+                    this.exportStatus = 'READY';
+                    this.exportFilename = statusData.filename;
+                    this.message = 'Your export is ready to download.';
+                }
+            }, 1500);
+        },
+
+        async downloadExport() {
+            // A plain <a href> can't attach an Authorization header, and
+            // this endpoint requires one — so we fetch it as a blob
+            // (with the header, via apiFetch) and trigger the download
+            // ourselves instead of linking directly to the URL.
+            const r = await apiFetch(`/user/export-csv/download/${this.exportFilename}`);
+            if (!r.ok) { this.error = 'Download failed'; return; }
+            const blob = await r.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = this.exportFilename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        },
+    },
+    beforeUnmount() {
+        if (this.exportPolling) clearInterval(this.exportPolling);
+    },
 };
