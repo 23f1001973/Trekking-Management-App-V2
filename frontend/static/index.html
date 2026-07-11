@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <title>Trekking Management App</title>
-    <!-- Bootstrap CSS (will be swapped for a proper theme later) -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
@@ -12,11 +11,19 @@
     </div>
 
     <!-- Vue 2 + Vue Router 3, loaded straight from CDN. No npm, no
-         build step — app.js below just uses the global Vue/VueRouter
-         objects these scripts attach to the page. -->
+         build step. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.16/vue.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-router/3.6.5/vue-router.min.js"></script>
 
+    <!-- Shared helpers first, then each page/dashboard component,
+         then app.js last (it wires them all into the router and
+         mounts the app). Order matters here since these are plain
+         globals, not ES module imports. -->
+    <script src="/static/auth.js"></script>
+    <script src="/static/components/Login.js"></script>
+    <script src="/static/components/Register.js"></script>
+    <script src="/static/components/AdminDashboard.js"></script>
+    <script src="/static/components/PlaceholderDashboards.js"></script>
     <script src="/static/app.js"></script>
 </body>
 </html>

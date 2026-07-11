@@ -1,0 +1,319 @@
+from datetime import datetime
+
+from flask import Blueprint, request, jsonify
+from werkzeug.security import generate_password_hash
+
+from database import db
+from models import User, StaffProfile, Trek, Booking
+from decorators import token_required, role_required
+
+admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
+
+
+def _parse_date(date_str):
+    """Convert an incoming 'YYYY-MM-DD' string into a Python date object."""
+    return datetime.strptime(date_str, '%Y-%m-%d').date()
+
+
+# ---------- Dashboard ----------
+
+@admin_bp.route('/dashboard', methods=['GET'])
+@token_required
+@role_required('admin')
+def dashboard(current_user):
+    total_treks = Trek.query.count()
+    total_users = User.query.filter_by(role='user').count()
+    total_staff = User.query.filter_by(role='staff').count()
+    total_bookings = Booking.query.count()
+    total_revenue = db.session.query(db.func.sum(Booking.amount_paid)).scalar() or 0.0
+
+    treks_by_status = dict(
+        db.session.query(Trek.status, db.func.count(Trek.id)).group_by(Trek.status).all()
+    )
+    bookings_by_status = dict(
+        db.session.query(Booking.status, db.func.count(Booking.id)).group_by(Booking.status).all()
+    )
+
+    return jsonify({
+        'total_treks': total_treks,
+        'total_users': total_users,
+        'total_staff': total_staff,
+        'total_bookings': total_bookings,
+        'total_revenue': total_revenue,
+        'treks_by_status': treks_by_status,
+        'bookings_by_status': bookings_by_status,
+    })
+
+
+# ---------- Trek CRUD ----------
+
+@admin_bp.route('/treks', methods=['GET'])
+@token_required
+@role_required('admin')
+def list_treks(current_user):
+    query = Trek.query
+    search = request.args.get('q')
+    if search:
+        query = query.filter(
+            db.or_(Trek.name.ilike(f'%{search}%'), Trek.location.ilike(f'%{search}%'))
+        )
+    treks = query.order_by(Trek.created_at.desc()).all()
+
+    return jsonify([{
+        'id': t.id,
+        'name': t.name,
+        'location': t.location,
+        'difficulty': t.difficulty,
+        'duration_days': t.duration_days,
+        'available_slots': t.available_slots,
+        'status': t.status,
+        'start_date': t.start_date.isoformat(),
+        'end_date': t.end_date.isoformat(),
+        'price': t.price,
+        'assigned_staff_id': t.assigned_staff_id,
+        'assigned_staff_name': t.assigned_staff.full_name if t.assigned_staff else None,
+    } for t in treks])
+
+
+@admin_bp.route('/treks', methods=['POST'])
+@token_required
+@role_required('admin')
+def create_trek(current_user):
+    data = request.get_json(silent=True) or {}
+    required = ['name', 'location', 'difficulty', 'duration_days', 'available_slots', 'start_date', 'end_date', 'price']
+    missing = [f for f in required if data.get(f) in (None, '')]
+    if missing:
+        return jsonify({'message': f'Missing required field(s): {", ".join(missing)}'}), 400
+
+    try:
+        trek = Trek(
+            name=data['name'],
+            location=data['location'],
+            difficulty=data['difficulty'],
+            duration_days=int(data['duration_days']),
+            available_slots=int(data['available_slots']),
+            start_date=_parse_date(data['start_date']),
+            end_date=_parse_date(data['end_date']),
+            price=float(data['price']),
+            description=data.get('description', ''),
+            status=data.get('status', 'Pending'),
+        )
+    except (ValueError, TypeError) as e:
+        return jsonify({'message': f'Invalid field value: {e}'}), 400
+
+    db.session.add(trek)
+    db.session.commit()
+    return jsonify({'message': 'Trek created', 'id': trek.id}), 201
+
+
+@admin_bp.route('/treks/<int:trek_id>', methods=['PUT'])
+@token_required
+@role_required('admin')
+def update_trek(current_user, trek_id):
+    trek = Trek.query.get(trek_id)
+    if not trek:
+        return jsonify({'message': 'Trek not found'}), 404
+
+    data = request.get_json(silent=True) or {}
+    for field in ['name', 'location', 'difficulty', 'description', 'status']:
+        if field in data:
+            setattr(trek, field, data[field])
+    for field in ['duration_days', 'available_slots']:
+        if field in data:
+            setattr(trek, field, int(data[field]))
+    if 'price' in data:
+        trek.price = float(data['price'])
+    if 'start_date' in data:
+        trek.start_date = _parse_date(data['start_date'])
+    if 'end_date' in data:
+        trek.end_date = _parse_date(data['end_date'])
+
+    db.session.commit()
+    return jsonify({'message': 'Trek updated'})
+
+
+@admin_bp.route('/treks/<int:trek_id>', methods=['DELETE'])
+@token_required
+@role_required('admin')
+def delete_trek(current_user, trek_id):
+    trek = Trek.query.get(trek_id)
+    if not trek:
+        return jsonify({'message': 'Trek not found'}), 404
+
+    db.session.delete(trek)
+    db.session.commit()
+    return jsonify({'message': 'Trek deleted'})
+
+
+@admin_bp.route('/treks/<int:trek_id>/assign-staff', methods=['PUT'])
+@token_required
+@role_required('admin')
+def assign_staff(current_user, trek_id):
+    trek = Trek.query.get(trek_id)
+    if not trek:
+        return jsonify({'message': 'Trek not found'}), 404
+
+    data = request.get_json(silent=True) or {}
+    staff_id = data.get('staff_id')
+    staff = User.query.filter_by(id=staff_id, role='staff').first()
+    if not staff:
+        return jsonify({'message': 'Staff member not found'}), 404
+
+    trek.assigned_staff_id = staff.id
+    db.session.commit()
+    return jsonify({'message': f'{staff.full_name} assigned to {trek.name}'})
+
+
+# ---------- Staff management ----------
+
+@admin_bp.route('/staff', methods=['GET'])
+@token_required
+@role_required('admin')
+def list_staff(current_user):
+    query = User.query.filter_by(role='staff')
+    search = request.args.get('q')
+    if search:
+        query = query.filter(
+            db.or_(User.full_name.ilike(f'%{search}%'), User.username.ilike(f'%{search}%'))
+        )
+    staff_members = query.all()
+
+    return jsonify([{
+        'id': s.id,
+        'username': s.username,
+        'email': s.email,
+        'full_name': s.full_name,
+        'phone': s.phone,
+        'is_active': s.is_active,
+        'contact_details': s.staff_profile.contact_details if s.staff_profile else None,
+        'status': s.staff_profile.status if s.staff_profile else None,
+    } for s in staff_members])
+
+
+@admin_bp.route('/staff', methods=['POST'])
+@token_required
+@role_required('admin')
+def create_staff(current_user):
+    """
+    Admin-only staff account creation. This is the intended way staff
+    get accounts — there is no public staff registration route
+    (see Milestone 2 / auth_routes.py).
+    """
+    data = request.get_json(silent=True) or {}
+    required = ['username', 'email', 'password', 'full_name']
+    missing = [f for f in required if not data.get(f)]
+    if missing:
+        return jsonify({'message': f'Missing required field(s): {", ".join(missing)}'}), 400
+
+    if User.query.filter_by(email=data['email']).first():
+        return jsonify({'message': 'Email already registered'}), 409
+
+    staff = User(
+        username=data['username'],
+        email=data['email'],
+        password_hash=generate_password_hash(data['password']),
+        role='staff',
+        full_name=data['full_name'],
+        phone=data.get('phone'),
+    )
+    db.session.add(staff)
+    db.session.flush()  # get staff.id before creating StaffProfile
+
+    profile = StaffProfile(
+        user_id=staff.id,
+        contact_details=data.get('contact_details', ''),
+        status='Active',
+    )
+    db.session.add(profile)
+    db.session.commit()
+
+    return jsonify({'message': 'Staff account created', 'id': staff.id}), 201
+
+
+@admin_bp.route('/staff/<int:staff_id>', methods=['PUT'])
+@token_required
+@role_required('admin')
+def update_staff(current_user, staff_id):
+    staff = User.query.filter_by(id=staff_id, role='staff').first()
+    if not staff:
+        return jsonify({'message': 'Staff member not found'}), 404
+
+    data = request.get_json(silent=True) or {}
+    for field in ['full_name', 'phone']:
+        if field in data:
+            setattr(staff, field, data[field])
+
+    if not staff.staff_profile:
+        staff.staff_profile = StaffProfile(user_id=staff.id)
+    if 'contact_details' in data:
+        staff.staff_profile.contact_details = data['contact_details']
+    if 'status' in data:
+        staff.staff_profile.status = data['status']
+
+    db.session.commit()
+    return jsonify({'message': 'Staff details updated'})
+
+
+# ---------- User (trekker) management ----------
+
+@admin_bp.route('/users', methods=['GET'])
+@token_required
+@role_required('admin')
+def list_users(current_user):
+    query = User.query.filter_by(role='user')
+    search = request.args.get('q')
+    if search:
+        query = query.filter(
+            db.or_(User.full_name.ilike(f'%{search}%'), User.username.ilike(f'%{search}%'))
+        )
+    users = query.all()
+
+    return jsonify([{
+        'id': u.id,
+        'username': u.username,
+        'email': u.email,
+        'full_name': u.full_name,
+        'phone': u.phone,
+        'is_active': u.is_active,
+    } for u in users])
+
+
+@admin_bp.route('/users/<int:user_id>/toggle-active', methods=['PUT'])
+@token_required
+@role_required('admin')
+def toggle_active(current_user, user_id):
+    """
+    Works for both trekkers and staff (both are rows in the same User
+    table). Deliberately blocked for admin accounts — an admin should
+    never be able to lock themselves (or another admin) out.
+    """
+    target = User.query.get(user_id)
+    if not target:
+        return jsonify({'message': 'User not found'}), 404
+    if target.role == 'admin':
+        return jsonify({'message': 'Cannot deactivate an admin account'}), 403
+
+    target.is_active = not target.is_active
+    db.session.commit()
+    return jsonify({'message': 'Status updated', 'is_active': target.is_active})
+
+
+# ---------- Bookings ----------
+
+@admin_bp.route('/bookings', methods=['GET'])
+@token_required
+@role_required('admin')
+def list_bookings(current_user):
+    bookings = Booking.query.order_by(Booking.created_at.desc()).all()
+
+    return jsonify([{
+        'id': b.id,
+        'user_id': b.user_id,
+        'user_name': b.user.full_name,
+        'trek_id': b.trek_id,
+        'trek_name': b.trek.name,
+        'status': b.status,
+        'payment_status': b.payment_status,
+        'amount_paid': b.amount_paid,
+        'booking_date': b.booking_date.isoformat(),
+    } for b in bookings])
