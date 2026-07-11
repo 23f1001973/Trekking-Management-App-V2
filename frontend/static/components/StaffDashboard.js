@@ -53,8 +53,9 @@ const StaffDashboard = {
                         <td>{{ t.status }}</td>
                         <td>{{ t.registered_count }}</td>
                         <td>
-                            <button class="btn btn-sm btn-outline-primary me-1" @click="openEdit(t)">Edit</button>
-                            <button class="btn btn-sm btn-outline-secondary" @click="viewParticipants(t.id)">Participants</button>
+                            <button v-if="t.status !== 'Pending'" class="btn btn-sm btn-outline-primary me-1" @click="openEdit(t)">Edit</button>
+                            <span v-else class="text-muted small">Awaiting Admin to publish (Open)</span>
+                            <button v-if="t.status !== 'Pending'" class="btn btn-sm btn-outline-secondary" @click="viewParticipants(t.id)">Participants</button>
                         </td>
                     </tr>
                 </tbody>
@@ -72,6 +73,10 @@ const StaffDashboard = {
                         <select v-model="editForm.status" class="form-control">
                             <option v-for="s in statusOptions" :key="s" :value="s">{{ s }}</option>
                         </select>
+                        <div class="form-text">
+                            Closed: booking stopped, trek not started yet ·
+                            Ongoing: trek is currently happening · Completed: trek finished
+                        </div>
                     </div>
                 </div>
                 <div class="mt-2">

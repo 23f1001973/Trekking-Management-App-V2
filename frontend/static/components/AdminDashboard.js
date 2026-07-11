@@ -97,9 +97,14 @@ const AdminDashboard = {
                         <div class="col-md-3"><input v-model.number="trekForm.available_slots" type="number" placeholder="Slots" class="form-control"></div>
                         <div class="col-md-3"><input v-model.number="trekForm.price" type="number" placeholder="Price" class="form-control"></div>
                         <div class="col-md-3">
+                            <label class="form-label small">Status</label>
                             <select v-model="trekForm.status" class="form-control">
-                                <option v-for="s in ['Pending','Approved','Open','Closed','Completed']" :key="s" :value="s">{{ s }}</option>
+                                <option v-for="s in ['Pending','Open','Closed','Ongoing','Completed']" :key="s" :value="s">{{ s }}</option>
                             </select>
+                            <div class="form-text">
+                                Pending: not visible to trekkers yet · Open: bookable ·
+                                Closed: booking stopped, trek not started · Ongoing: trek in progress · Completed: trek finished
+                            </div>
                         </div>
                         <div class="col-md-3"><label class="form-label small">Start Date</label><input v-model="trekForm.start_date" type="date" class="form-control"></div>
                         <div class="col-md-3"><label class="form-label small">End Date</label><input v-model="trekForm.end_date" type="date" class="form-control"></div>

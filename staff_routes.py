@@ -1,12 +1,17 @@
 from flask import Blueprint, request, jsonify
 
 from database import db
-from models import User, Trek, Booking
+from models import User, Trek, Booking, TREK_STATUSES
 from decorators import token_required, role_required
 
 staff_bp = Blueprint('staff', __name__, url_prefix='/api/staff')
 
-ALLOWED_STAFF_STATUSES = ['Open', 'Closed', 'Ongoing', 'Completed']
+# Staff can move a trek forward through Open -> Closed -> Ongoing ->
+# Completed, but cannot set it back to Pending — that would effectively
+# un-publish it, and cannot touch it while it's still Pending in the
+# first place (see the check in update_my_trek below), since Admin
+# hasn't published it yet.
+ALLOWED_STAFF_STATUSES = [s for s in TREK_STATUSES if s != 'Pending']
 
 
 def _get_own_trek_or_none(trek_id, current_user):
@@ -86,6 +91,11 @@ def update_my_trek(current_user, trek_id):
     trek = _get_own_trek_or_none(trek_id, current_user)
     if not trek:
         return jsonify({'message': 'Trek not found or not assigned to you'}), 403
+
+    if trek.status == 'Pending':
+        return jsonify({
+            'message': 'This trek is still Pending admin approval and has not been published (Open) yet. Ask Admin to publish it before managing it.'
+        }), 400
 
     data = request.get_json(silent=True) or {}
 

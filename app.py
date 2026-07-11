@@ -7,6 +7,7 @@ from models import initialize_db
 from auth_routes import auth_bp
 from admin_routes import admin_bp
 from staff_routes import staff_bp
+from user_routes import user_bp
 
 # Import model classes so they register with SQLAlchemy's metadata.
 # Without this import, db.create_all() would see zero tables, since
@@ -34,6 +35,7 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(staff_bp)
+    app.register_blueprint(user_bp)
 
     return app
 

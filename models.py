@@ -2,6 +2,20 @@ from datetime import datetime
 from werkzeug.security import generate_password_hash
 from database import db
 
+# Single source of truth for the trek status lifecycle, so admin_routes.py
+# and staff_routes.py both validate against the same list instead of
+# duplicating (and potentially disagreeing on) it.
+#
+#   Pending   -> just created by Admin, not visible/bookable yet
+#   Open      -> published, visible in trekkers' Browse tab, bookable
+#   Closed    -> booking window closed, trek hasn't started yet
+#   Ongoing   -> trek is currently happening
+#   Completed -> trek has finished
+#
+# Normal flow: Pending -> Open -> Closed -> Ongoing -> Completed
+# (Admin publishes Pending->Open; Staff manages the rest once it's Open.)
+TREK_STATUSES = ['Pending', 'Open', 'Closed', 'Ongoing', 'Completed']
+
 
 class User(db.Model):
     """

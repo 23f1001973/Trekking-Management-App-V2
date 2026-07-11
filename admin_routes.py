@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash
 
 from database import db
-from models import User, StaffProfile, Trek, Booking
+from models import User, StaffProfile, Trek, Booking, TREK_STATUSES
 from decorators import token_required, role_required
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
@@ -86,6 +86,10 @@ def create_trek(current_user):
         return jsonify({'message': f'Missing required field(s): {", ".join(missing)}'}), 400
 
     try:
+        status = data.get('status', 'Pending')
+        if status not in TREK_STATUSES:
+            return jsonify({'message': f'status must be one of {TREK_STATUSES}'}), 400
+
         trek = Trek(
             name=data['name'],
             location=data['location'],
@@ -96,7 +100,7 @@ def create_trek(current_user):
             end_date=_parse_date(data['end_date']),
             price=float(data['price']),
             description=data.get('description', ''),
-            status=data.get('status', 'Pending'),
+            status=status,
         )
     except (ValueError, TypeError) as e:
         return jsonify({'message': f'Invalid field value: {e}'}), 400
@@ -115,6 +119,9 @@ def update_trek(current_user, trek_id):
         return jsonify({'message': 'Trek not found'}), 404
 
     data = request.get_json(silent=True) or {}
+    if 'status' in data and data['status'] not in TREK_STATUSES:
+        return jsonify({'message': f'status must be one of {TREK_STATUSES}'}), 400
+
     for field in ['name', 'location', 'difficulty', 'description', 'status']:
         if field in data:
             setattr(trek, field, data[field])
