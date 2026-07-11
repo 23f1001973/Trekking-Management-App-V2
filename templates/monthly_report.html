@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Monthly Trekking Report</title>
+</head>
+<body style="font-family: Arial, sans-serif;">
+    <h2>Monthly Trekking Activity Report — {{ data.month }}/{{ data.year }}</h2>
+
+    <table style="border-collapse: collapse; margin-bottom: 20px;">
+        <tr>
+            <td style="padding: 6px 12px; border: 1px solid #ccc;"><strong>Treks Conducted</strong></td>
+            <td style="padding: 6px 12px; border: 1px solid #ccc;">{{ data.treks_conducted }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 6px 12px; border: 1px solid #ccc;"><strong>Total Participants</strong></td>
+            <td style="padding: 6px 12px; border: 1px solid #ccc;">{{ data.total_participants }}</td>
+        </tr>
+    </table>
+
+    <h3>Popular Treks</h3>
+    <table style="border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="padding: 6px 12px; border: 1px solid #ccc;">Trek Name</th>
+                <th style="padding: 6px 12px; border: 1px solid #ccc;">Location</th>
+                <th style="padding: 6px 12px; border: 1px solid #ccc;">Participants</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for trek in data.popular_treks %}
+            <tr>
+                <td style="padding: 6px 12px; border: 1px solid #ccc;">{{ trek.name }}</td>
+                <td style="padding: 6px 12px; border: 1px solid #ccc;">{{ trek.location }}</td>
+                <td style="padding: 6px 12px; border: 1px solid #ccc;">{{ trek.participant_count }}</td>
+            </tr>
+            {% endfor %}
+            {% if data.popular_treks|length == 0 %}
+            <tr><td colspan="3" style="padding: 6px 12px; border: 1px solid #ccc;">No completed treks this month.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <p style="color: #888; font-size: 0.9em; margin-top: 30px;">
+        Trekking Management App — automated monthly report
+    </p>
+</body>
+</html>

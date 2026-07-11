@@ -8,6 +8,7 @@ from auth_routes import auth_bp
 from admin_routes import admin_bp
 from staff_routes import staff_bp
 from user_routes import user_bp
+from celery_init import celery_init_app
 
 # Import model classes so they register with SQLAlchemy's metadata.
 # Without this import, db.create_all() would see zero tables, since
@@ -41,6 +42,32 @@ def create_app():
 
 
 app = create_app()
+
+celery = celery_init_app(app)
+
+# Importing tasks.py here (after celery_init_app) is what registers
+# daily_trek_reminders / monthly_admin_report / export_user_csv with
+# this celery instance — without this import, Celery Beat and workers
+# would have no idea these tasks exist.
+import tasks  # noqa: E402,F401
+
+from celery.schedules import crontab
+
+
+@celery.on_after_finalize.connect
+def setup_periodic_tasks(sender, **kwargs):
+    # Every day at 8:00 AM — remind trekkers about treks starting tomorrow.
+    sender.add_periodic_task(
+        crontab(hour=8, minute=0),
+        tasks.daily_trek_reminders.s(),
+        name='daily trek reminders'
+    )
+    # 1st of every month at 6:00 AM — email admin last month's report.
+    sender.add_periodic_task(
+        crontab(day_of_month=1, hour=6, minute=0),
+        tasks.monthly_admin_report.s(),
+        name='monthly admin report'
+    )
 
 
 @app.route('/')

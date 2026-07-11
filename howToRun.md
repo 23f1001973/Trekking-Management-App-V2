@@ -74,49 +74,106 @@ sudo apt update && sudo apt install redis-server -y
 redis-server --daemonize yes
 ```
 
-### 9. Start the Celery worker
+### 9. Install and start MailHog (fake local SMTP server, for reminder/report emails)
 
-Open a new terminal in VS Code, then activate the virtual environment
-again:
+MailHog captures emails locally instead of sending them anywhere real —
+view them at http://127.0.0.1:8025 (or http://localhost:8025) while
+MailHog is running. No real email account or password is needed.
+
+Install (one-time):
+
+```bash
+wget https://github.com/mailhog/MailHog/releases/download/v1.0.1/MailHog_linux_amd64
+```
+
+```bash
+chmod +x MailHog_linux_amd64
+sudo mv MailHog_linux_amd64 /usr/local/bin/MailHog
+```
+
+Verify:
+
+```bash
+which MailHog
+```
+
+**Note:** if `http://localhost:8025` doesn't load in the browser (a
+WSL2 networking quirk on some machines), run `hostname -I` inside WSL
+and use the first IP shown instead, e.g. `http://172.19.181.46:8025`.
+
+### 10. Running the app — 5 processes, each in its own terminal
+
+Every terminal below needs the virtual environment activated first:
 
 ```bash
 source .venv/bin/activate
 ```
+
+**Terminal 1 — Redis** (background, one-time per session, no need to
+keep a terminal open for this one):
+
+```bash
+redis-server --daemonize yes
+redis-cli ping
+```
+Should print `PONG`.
+
+**Terminal 2 — MailHog** (leave running):
+
+```bash
+MailHog
+```
+
+**Terminal 3 — Flask app** (leave running):
+
+```bash
+python3 app.py
+```
+
+**Terminal 4 — Celery worker** (leave running):
 
 ```bash
 celery -A app.celery worker --loglevel=info
 ```
+Confirm it prints a `[tasks]` section listing `daily_trek_reminders`,
+`export_user_csv`, and `monthly_admin_report`.
 
-### 10. Start Celery beat (if periodic/scheduled tasks are used)
-
-Open another new terminal in VS Code, then activate the virtual
-environment again:
-
-```bash
-source .venv/bin/activate
-```
+**Terminal 5 — Celery beat** (leave running):
 
 ```bash
 celery -A app.celery beat --loglevel=info
 ```
+Handles the *scheduled* runs (daily reminders at 8 AM, monthly report
+on the 1st). No visible output most of the time — that's normal.
 
-### 11. Run the Flask app
+### 11. Open the app
 
-Open another new terminal in VS Code, then activate the virtual
-environment again:
+Browser: **http://127.0.0.1:5000**
 
+### 12. Manually triggering background jobs (for demo purposes)
+
+Waiting for 8 AM or the 1st of the month isn't practical for a live
+demo, so Admin can trigger these on demand from a new 6th terminal
+(also with `.venv` activated):
+
+Get an admin token:
 ```bash
-source .venv/bin/activate
+curl -X POST http://127.0.0.1:5000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@tms.local","password":"admin123"}'
 ```
 
+Trigger daily reminders:
 ```bash
-flask run
+curl -X POST http://127.0.0.1:5000/api/admin/jobs/trigger-daily-reminders \
+  -H "Authorization: Bearer <TOKEN>"
 ```
 
-### 12. Open the app in a browser
-
-On Windows, navigate to:
-
+Trigger monthly report for a specific month (e.g. July 2026):
+```bash
+curl -X POST "http://127.0.0.1:5000/api/admin/jobs/trigger-monthly-report?year=2026&month=7" \
+  -H "Authorization: Bearer <TOKEN>"
 ```
-http://127.0.0.1:5000
-```
+
+Check the Celery worker terminal for task execution logs, and MailHog's
+inbox for the actual email.

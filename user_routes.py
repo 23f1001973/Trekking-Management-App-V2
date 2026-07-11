@@ -190,3 +190,53 @@ def pay_booking(current_user, booking_id):
     db.session.commit()
 
     return jsonify({'message': 'Payment Successful', 'amount_paid': booking.amount_paid})
+
+
+# ---------- CSV export (Milestone 7) ----------
+#
+# Runs asynchronously via Celery rather than generating the file
+# inline in the request — for a large booking history this avoids
+# tying up the web server, and matches the spec's "trigger batch jobs
+# asynchronously and notify users once export is complete." The
+# frontend polls the status endpoint until it's ready, then shows a
+# download link (see UserDashboard.js).
+
+@user_bp.route('/export-csv', methods=['POST'])
+@token_required
+@role_required('user')
+def trigger_csv_export(current_user):
+    import tasks
+    task = tasks.export_user_csv.delay(current_user.id)
+    return jsonify({'message': 'Export started', 'task_id': task.id})
+
+
+@user_bp.route('/export-csv/status/<task_id>', methods=['GET'])
+@token_required
+@role_required('user')
+def csv_export_status(current_user, task_id):
+    from celery.result import AsyncResult
+    result = AsyncResult(task_id)
+
+    if not result.ready():
+        return jsonify({'status': 'PENDING'})
+
+    filename = result.get()
+    return jsonify({'status': 'SUCCESS', 'filename': filename})
+
+
+@user_bp.route('/export-csv/download/<filename>', methods=['GET'])
+@token_required
+@role_required('user')
+def download_csv_export(current_user, filename):
+    import os
+    from flask import send_from_directory
+
+    # Filenames are 'trekking_history_user{id}_{timestamp}.csv' — this
+    # check is what stops trekker A from downloading trekker B's
+    # export just by guessing/incrementing a filename.
+    expected_prefix = f'trekking_history_user{current_user.id}_'
+    if not filename.startswith(expected_prefix):
+        return jsonify({'message': 'Not found'}), 404
+
+    exports_dir = os.path.join(os.path.dirname(__file__), 'exports')
+    return send_from_directory(exports_dir, filename, as_attachment=True)

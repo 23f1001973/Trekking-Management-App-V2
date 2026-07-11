@@ -40,3 +40,10 @@ celerybeat-schedule
 celerybeat-schedule.db
 celerybeat.pid
 *.pid
+
+# User-generated exports (private booking data — must never be committed)
+exports/
+
+# Leftover install artifacts (if downloaded inside the project folder)
+go1.23.0.linux-amd64.tar.gz
+MailHog_linux_amd64

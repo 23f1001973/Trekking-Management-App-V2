@@ -327,3 +327,33 @@ def list_bookings(current_user):
         'amount_paid': b.amount_paid,
         'booking_date': b.booking_date.isoformat(),
     } for b in bookings])
+
+
+# ---------- Manual job triggers (Milestone 7) ----------
+#
+# The real jobs run on a schedule (see app.py's beat schedule: daily
+# reminders at 8 AM, monthly report on the 1st) — these endpoints let
+# Admin trigger them on demand instead, since waiting for the actual
+# schedule isn't practical for testing or a live demo.
+
+@admin_bp.route('/jobs/trigger-daily-reminders', methods=['POST'])
+@token_required
+@role_required('admin')
+def trigger_daily_reminders(current_user):
+    import tasks
+    task = tasks.daily_trek_reminders.delay()
+    return jsonify({'message': 'Daily reminder job queued', 'task_id': task.id})
+
+
+@admin_bp.route('/jobs/trigger-monthly-report', methods=['POST'])
+@token_required
+@role_required('admin')
+def trigger_monthly_report(current_user):
+    import tasks
+    # Optional ?year=2026&month=7 to report on a specific month
+    # (useful for testing/demo) instead of last month (the default
+    # used by the real scheduled run).
+    year = request.args.get('year', type=int)
+    month = request.args.get('month', type=int)
+    task = tasks.monthly_admin_report.delay(year=year, month=month)
+    return jsonify({'message': 'Monthly report job queued', 'task_id': task.id})
