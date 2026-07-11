@@ -27,6 +27,7 @@ tmsv2/
 └── instance/            ← auto-created on first run
     └── tms.db
 └── README.md
+└── howToRun.md
 ```
 
 ## Proposed Data Model
