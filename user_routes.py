@@ -4,6 +4,7 @@ from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash
 
 from database import db
+from cache import cache
 from models import User, Trek, Booking
 from decorators import token_required, role_required
 
@@ -124,6 +125,14 @@ def create_booking(current_user):
     trek.available_slots -= 1
     db.session.add(booking)
     db.session.commit()
+
+    # A new booking changes total_bookings/total_revenue on the admin
+    # dashboard — rather than waiting up to 30s for that cache to
+    # expire on its own, clear it immediately so Admin sees the
+    # update right away. This is the "refresh policy" half of
+    # Milestone 8 (expiry handles the general case, this handles the
+    # one moment where staleness would be most noticeable).
+    cache.clear()
 
     return jsonify({'message': f'Successfully booked {trek.name}', 'booking_id': booking.id}), 201
 

@@ -3,6 +3,7 @@ from flask import Flask
 
 from config import Config
 from database import db
+from cache import cache
 from models import initialize_db
 from auth_routes import auth_bp
 from admin_routes import admin_bp
@@ -31,6 +32,7 @@ def create_app():
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     db.init_app(app)
+    cache.init_app(app)
     initialize_db(app)  # creates tables (if missing) + seeds admin (if missing)
 
     app.register_blueprint(auth_bp)

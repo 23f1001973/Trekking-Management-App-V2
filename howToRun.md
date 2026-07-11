@@ -177,3 +177,85 @@ curl -X POST "http://127.0.0.1:5000/api/admin/jobs/trigger-monthly-report?year=2
 
 Check the Celery worker terminal for task execution logs, and MailHog's
 inbox for the actual email.
+
+### 13. Demonstrating Redis caching from the terminal (Milestone 8)
+
+Caching lives in `cache.py`, wired into `app.py`, and used on exactly
+one endpoint: `GET /api/admin/dashboard` (see `admin_routes.py`),
+cached for 30 seconds. `POST /api/user/bookings` (see `user_routes.py`)
+clears the cache immediately after a booking, so the dashboard never
+shows stale numbers for long.
+
+All commands below use `redis-cli -n 2`, since the cache lives on
+Redis DB 2 (DB 0 and 1 are used by Celery's broker/backend instead —
+see `celery_config.py`).
+
+**Step 1 — confirm the cache is empty to start:**
+```bash
+redis-cli -n 2 keys "*"
+```
+Should print `(empty array)`.
+
+**Step 2 — populate the cache** by loading the dashboard once, either
+in the browser (Admin → Overview tab) or directly via curl:
+```bash
+curl -X POST http://127.0.0.1:5000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@tms.local","password":"admin123"}'
+```
+Copy the `token`, then:
+```bash
+curl http://127.0.0.1:5000/api/admin/dashboard \
+  -H "Authorization: Bearer <TOKEN>"
+```
+
+**Step 3 — confirm a key now exists:**
+```bash
+redis-cli -n 2 keys "*"
+```
+Should show one key, e.g. `flask_cache_view//api/admin/dashboard`.
+
+**Step 4 — check its remaining lifetime** (copy the exact key name
+from step 3's output):
+```bash
+redis-cli -n 2 ttl "flask_cache_view//api/admin/dashboard"
+```
+Shows a countdown in seconds (up to 30) — run it again a few seconds
+later and the number should be lower, proving it's a live, expiring
+cache entry.
+
+**Step 5 — prove invalidation works, not just expiry.** Do this
+quickly (within the 30s window) so it's clearly not just natural
+expiry:
+
+Register/login a trekker and book a trek:
+```bash
+curl -X POST http://127.0.0.1:5000/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"demo","email":"demo@test.com","password":"pw","full_name":"Demo"}'
+
+curl -X POST http://127.0.0.1:5000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"demo@test.com","password":"pw"}'
+```
+Copy the trekker's `token`, then book any existing open trek (replace
+`<TREK_ID>`):
+```bash
+curl -X POST http://127.0.0.1:5000/api/user/bookings \
+  -H "Authorization: Bearer <TREKKER_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"trek_id": <TREK_ID>}'
+```
+
+**Step 6 — immediately check Redis again:**
+```bash
+redis-cli -n 2 keys "*"
+```
+Should now be `(empty array)` again — even though the 30s TTL from
+step 2 hadn't run out yet. This is the proof: the key disappeared
+*because* of the booking (`cache.clear()` firing in `user_routes.py`),
+not because time ran out.
+
+**Step 7 — confirm freshness.** Load the dashboard once more (repeat
+step 2's curl) — `total_bookings` reflects the new booking immediately,
+and a brand new cache key reappears in Redis.
