@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash
 
 from database import db
-from models import User, StaffProfile, Trek, Booking, TREK_STATUSES
+from models import User, StaffProfile, Trek, Booking, TREK_STATUSES, complete_bookings_for_trek
 from decorators import token_required, role_required
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
@@ -134,6 +134,9 @@ def update_trek(current_user, trek_id):
         trek.start_date = _parse_date(data['start_date'])
     if 'end_date' in data:
         trek.end_date = _parse_date(data['end_date'])
+
+    if trek.status == 'Completed':
+        complete_bookings_for_trek(trek)
 
     db.session.commit()
     return jsonify({'message': 'Trek updated'})

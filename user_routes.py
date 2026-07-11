@@ -182,7 +182,7 @@ def pay_booking(current_user, booking_id):
     if booking.payment_status == 'Paid':
         return jsonify({'message': 'This booking is already paid'}), 400
     if booking.status != 'Booked':
-        return jsonify({'message': 'Cannot pay for a cancelled booking'}), 400
+        return jsonify({'message': f'Cannot pay for a booking that is {booking.status}'}), 400
 
     booking.payment_status = 'Paid'
     booking.amount_paid = booking.trek.price

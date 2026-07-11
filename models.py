@@ -16,6 +16,22 @@ from database import db
 # (Admin publishes Pending->Open; Staff manages the rest once it's Open.)
 TREK_STATUSES = ['Pending', 'Open', 'Closed', 'Ongoing', 'Completed']
 
+def complete_bookings_for_trek(trek):
+    """
+    When a trek is marked 'Completed', every active ('Booked') booking
+    for it should also become 'Completed' — this is what satisfies the
+    spec's "Maintain trek booking statuses (Booked / Cancelled /
+    Completed)" requirement. Called from both admin_routes.py and
+    staff_routes.py whenever a trek's status is set to 'Completed',
+    so it behaves the same regardless of who completed the trek.
+
+    Does NOT touch bookings that are already 'Cancelled' — a trekker
+    who cancelled didn't go on the trek, so their booking correctly
+    stays Cancelled, not Completed.
+    """
+    for booking in trek.bookings:
+        if booking.status == 'Booked':
+            booking.status = 'Completed'
 
 class User(db.Model):
     """

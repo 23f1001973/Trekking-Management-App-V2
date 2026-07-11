@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 
 from database import db
-from models import User, Trek, Booking, TREK_STATUSES
+from models import User, Trek, Booking, TREK_STATUSES, complete_bookings_for_trek
 from decorators import token_required, role_required
 
 staff_bp = Blueprint('staff', __name__, url_prefix='/api/staff')
@@ -114,6 +114,8 @@ def update_my_trek(current_user, trek_id):
                 'message': f'status must be one of {ALLOWED_STAFF_STATUSES}'
             }), 400
         trek.status = data['status']
+        if trek.status == 'Completed':
+            complete_bookings_for_trek(trek)
 
     db.session.commit()
     return jsonify({'message': 'Trek updated', 'status': trek.status, 'available_slots': trek.available_slots})
