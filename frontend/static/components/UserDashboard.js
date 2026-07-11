@@ -92,7 +92,8 @@ const UserDashboard = {
                     </button>
                 </div>
 
-                <table class="table table-striped">
+                <div class="card p-3">
+<table class="table table-striped">
                     <thead><tr><th>Trek</th><th>Location</th><th>Dates</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
                     <tbody>
                         <tr v-for="b in bookings" :key="b.id">
@@ -111,6 +112,7 @@ const UserDashboard = {
                         <tr v-if="bookings.length === 0"><td colspan="6">No bookings yet.</td></tr>
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <!-- PROFILE -->

@@ -41,7 +41,8 @@ const StaffDashboard = {
             </div>
 
             <h4>Your Treks</h4>
-            <table class="table table-striped">
+            <div class="card p-3">
+<table class="table table-striped">
                 <thead>
                     <tr><th>Name</th><th>Location</th><th>Slots</th><th>Status</th><th>Registered</th><th>Actions</th></tr>
                 </thead>
@@ -60,6 +61,7 @@ const StaffDashboard = {
                     </tr>
                 </tbody>
             </table>
+                </div>
 
             <div v-if="editingTrekId" class="card p-3 mb-3">
                 <h5>Update Trek</h5>
@@ -87,7 +89,8 @@ const StaffDashboard = {
 
             <div v-if="viewingParticipantsTrekId" class="card p-3">
                 <h5>Registered Trekkers</h5>
-                <table class="table table-sm">
+                <div class="card p-3">
+<table class="table table-sm">
                     <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Payment</th></tr></thead>
                     <tbody>
                         <tr v-for="p in participants" :key="p.booking_id">
@@ -100,6 +103,7 @@ const StaffDashboard = {
                         <tr v-if="participants.length === 0"><td colspan="5">No trekkers registered yet.</td></tr>
                     </tbody>
                 </table>
+                </div>
                 <button class="btn btn-secondary btn-sm" @click="viewingParticipantsTrekId = null">Close</button>
             </div>
         </div>

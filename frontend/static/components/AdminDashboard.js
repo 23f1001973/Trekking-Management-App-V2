@@ -154,7 +154,8 @@ const AdminDashboard = {
                     <button class="btn btn-secondary" @click="assigningTrekId = null">Cancel</button>
                 </div>
 
-                <table class="table table-striped">
+                <div class="card p-3">
+<table class="table table-striped">
                     <thead>
                         <tr><th>Name</th><th>Location</th><th>Difficulty</th><th>Slots</th><th>Status</th><th>Staff</th><th>Price</th><th>Actions</th></tr>
                     </thead>
@@ -175,6 +176,7 @@ const AdminDashboard = {
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <!-- STAFF -->
@@ -199,7 +201,8 @@ const AdminDashboard = {
                     </div>
                 </div>
 
-                <table class="table table-striped">
+                <div class="card p-3">
+<table class="table table-striped">
                     <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Contact</th><th>Status</th><th>Active</th><th>Actions</th></tr></thead>
                     <tbody>
                         <tr v-for="s in staff" :key="s.id">
@@ -213,12 +216,14 @@ const AdminDashboard = {
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <!-- USERS -->
             <div v-if="activeTab === 'users'">
                 <input v-model="userSearch" @input="loadUsers" placeholder="Search trekkers" class="form-control w-25 mb-2">
-                <table class="table table-striped">
+                <div class="card p-3">
+<table class="table table-striped">
                     <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>Active</th><th>Actions</th></tr></thead>
                     <tbody>
                         <tr v-for="u in users" :key="u.id">
@@ -231,11 +236,13 @@ const AdminDashboard = {
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <!-- BOOKINGS -->
             <div v-if="activeTab === 'bookings'">
-                <table class="table table-striped">
+                <div class="card p-3">
+<table class="table table-striped">
                     <thead><tr><th>Trekker</th><th>Trek</th><th>Status</th><th>Payment</th><th>Amount</th><th>Date</th></tr></thead>
                     <tbody>
                         <tr v-for="b in bookings" :key="b.id">
@@ -248,6 +255,7 @@ const AdminDashboard = {
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     `,
