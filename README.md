@@ -61,9 +61,11 @@ tmsv2/
 │       ├── index.html                      # SPA shell — loads Vue/Vue Router + all component scripts
 │       ├── auth.js                          # Shared auth helpers (token storage, authenticated fetch)
 │       ├── app.js                            # Vue Router setup + route guards
+│       ├── images/                             # contains login-bg.jpg and app-bg.jpg as background images
 │       └── components/
 │           ├── Login.js
 │           ├── Register.js
+│           ├── Navbar.js
 │           ├── AdminDashboard.js
 │           ├── StaffDashboard.js
 │           └── UserDashboard.js
@@ -172,6 +174,9 @@ WSL setup, virtual environment, Redis, MailHog, and running Flask,
 the Celery worker, and Celery Beat.
 
 ---
+
+## Demo Video
+https://drive.google.com/file/d/11Kt4JCi_RNGTZSLRAxKgHgnYPmExV1YP/view?usp=sharing
 
 ## Author
 

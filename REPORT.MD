@@ -165,5 +165,4 @@ and **Booking** (many-to-one with both User and Trek).
 
 **GitHub Repository:** https://github.com/23f1001973/Trekking-Management-App-V2
 
-**Video Presentation (Drive Link):** `[EDIT: insert your video link
-here — must be accessible to "Anyone with the link – Viewer"]`
+**Video Presentation (Drive Link):** https://drive.google.com/file/d/11Kt4JCi_RNGTZSLRAxKgHgnYPmExV1YP/view?usp=sharing
