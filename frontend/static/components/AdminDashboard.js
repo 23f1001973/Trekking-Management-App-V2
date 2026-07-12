@@ -1,4 +1,10 @@
 const AdminDashboard = {
+    created() {
+        // Chart.js instances live here, NOT in data() — Vue's
+        // reactivity system wrapping a Chart.js object causes issues,
+        // so these are kept as plain, unobserved properties instead.
+        this.charts = {};
+    },
     data() {
         return {
             auth: getAuth(),
@@ -34,17 +40,18 @@ const AdminDashboard = {
         };
     },
     template: `
-        <div class="container-fluid mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2>Admin Dashboard</h2>
-                <div>
-                    <span class="me-3">{{ auth.full_name }} (admin)</span>
-                    <button class="btn btn-outline-danger btn-sm" @click="logout">Logout</button>
-                </div>
-            </div>
+        <div>
+            <trek-navbar title="Admin Dashboard"></trek-navbar>
+            <div class="container-fluid mt-4">
 
-            <div v-if="error" class="alert alert-danger">{{ error }}</div>
-            <div v-if="message" class="alert alert-success">{{ message }}</div>
+            <div v-if="error" class="alert alert-danger alert-dismissible">
+                {{ error }}
+                <button type="button" class="btn-close" @click="error = ''"></button>
+            </div>
+            <div v-if="message" class="alert alert-success alert-dismissible">
+                {{ message }}
+                <button type="button" class="btn-close" @click="message = ''"></button>
+            </div>
 
             <ul class="nav nav-tabs mb-3">
                 <li class="nav-item" v-for="tab in ['overview','treks','staff','users','bookings']" :key="tab">
@@ -57,47 +64,69 @@ const AdminDashboard = {
             <!-- OVERVIEW -->
             <div v-if="activeTab === 'overview' && stats">
                 <div class="row g-3">
-                    <div class="col-md-3"><div class="card p-3"><h6>Total Treks</h6><h3>{{ stats.total_treks }}</h3></div></div>
-                    <div class="col-md-3"><div class="card p-3"><h6>Total Trekkers</h6><h3>{{ stats.total_users }}</h3></div></div>
-                    <div class="col-md-3"><div class="card p-3"><h6>Total Staff</h6><h3>{{ stats.total_staff }}</h3></div></div>
-                    <div class="col-md-3"><div class="card p-3"><h6>Total Bookings</h6><h3>{{ stats.total_bookings }}</h3></div></div>
+                    <div class="col-md-3"><div class="card stat-card p-3 h-100"><h6>Total Treks</h6><h3>{{ stats.total_treks }}</h3></div></div>
+                    <div class="col-md-3"><div class="card stat-card p-3 h-100"><h6>Total Trekkers</h6><h3>{{ stats.total_users }}</h3></div></div>
+                    <div class="col-md-3"><div class="card stat-card p-3 h-100"><h6>Total Staff</h6><h3>{{ stats.total_staff }}</h3></div></div>
+                    <div class="col-md-3"><div class="card stat-card p-3 h-100"><h6>Total Bookings</h6><h3>{{ stats.total_bookings }}</h3></div></div>
                 </div>
                 <div class="row g-3 mt-1">
-                    <div class="col-md-4"><div class="card p-3"><h6>Total Revenue</h6><h4>₹{{ stats.total_revenue.toFixed(2) }}</h4></div></div>
+                    <div class="col-md-4"><div class="card stat-card p-3 h-100"><h6>Total Revenue</h6><h4>₹{{ stats.total_revenue.toFixed(2) }}</h4></div></div>
                     <div class="col-md-4">
-                        <div class="card p-3">
+                        <div class="card p-3 h-100">
                             <h6>Treks by Status</h6>
                             <div v-for="(count, status) in stats.treks_by_status" :key="status">{{ status }}: {{ count }}</div>
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <div class="card p-3">
+                        <div class="card p-3 h-100">
                             <h6>Bookings by Status</h6>
                             <div v-for="(count, status) in stats.bookings_by_status" :key="status">{{ status }}: {{ count }}</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card p-3 mt-3">
-                    <h6>Background Jobs</h6>
-                    <p class="small text-muted">
-                        These normally run automatically (daily reminders at 8 AM,
-                        monthly report on the 1st) — these buttons trigger them
-                        on demand instead. Emails land in MailHog
-                        (<a href="http://localhost:8025" target="_blank">localhost:8025</a>).
-                    </p>
-                    <div class="d-flex align-items-center flex-wrap gap-2">
-                        <button class="btn btn-outline-primary btn-sm" :disabled="jobBusy" @click="triggerDailyReminders">
-                            Send Daily Reminders Now
-                        </button>
+                <!-- Charts -->
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <div class="card p-3 h-100">
+                            <h6>Most Popular Treks</h6>
+                            <canvas ref="popularChart" height="180"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card p-3 h-100">
+                            <h6>Top Earning Treks</h6>
+                            <canvas ref="earningChart" height="180"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card p-3 h-100">
+                            <h6>Bookings by Difficulty</h6>
+                            <canvas ref="difficultyChart" height="180"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card p-3 h-100">
+                            <h6>Bookings by Month</h6>
+                            <canvas ref="monthChart" height="180"></canvas>
+                        </div>
+                    </div>
+                </div>
 
+                <div class="card p-2 mt-3">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <small class="text-muted me-2">Jobs:</small>
+                        <button class="btn btn-outline-primary btn-sm" :disabled="jobBusy" @click="triggerDailyReminders">
+                            Daily Reminders
+                        </button>
                         <select v-model.number="reportMonth" class="form-select form-select-sm" style="width:auto;">
                             <option v-for="m in 12" :key="m" :value="m">{{ m }}</option>
                         </select>
-                        <input v-model.number="reportYear" type="number" class="form-control form-control-sm" style="width:90px;">
+                        <input v-model.number="reportYear" type="number" class="form-control form-control-sm" style="width:80px;">
                         <button class="btn btn-outline-primary btn-sm" :disabled="jobBusy" @click="triggerMonthlyReport">
-                            Send Monthly Report Now
+                            Monthly Report
                         </button>
+                        <small class="text-muted ms-2">→ <a href="http://localhost:8025" target="_blank">MailHog</a></small>
                     </div>
                 </div>
             </div>
@@ -112,18 +141,34 @@ const AdminDashboard = {
                 <div v-if="showTrekForm" class="card p-3 mb-3">
                     <h5>{{ editingTrekId ? 'Edit Trek' : 'New Trek' }}</h5>
                     <div class="row g-2">
-                        <div class="col-md-4"><input v-model="trekForm.name" placeholder="Name" class="form-control"></div>
-                        <div class="col-md-4"><input v-model="trekForm.location" placeholder="Location" class="form-control"></div>
                         <div class="col-md-4">
+                            <label class="form-label small">Name</label>
+                            <input v-model="trekForm.name" placeholder="e.g. Everest Base Camp" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Location</label>
+                            <input v-model="trekForm.location" placeholder="e.g. Nepal" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Difficulty</label>
                             <select v-model="trekForm.difficulty" class="form-control">
                                 <option value="Easy">Easy</option>
                                 <option value="Moderate">Moderate</option>
                                 <option value="Hard">Hard</option>
                             </select>
                         </div>
-                        <div class="col-md-3"><input v-model.number="trekForm.duration_days" type="number" placeholder="Duration (days)" class="form-control"></div>
-                        <div class="col-md-3"><input v-model.number="trekForm.available_slots" type="number" placeholder="Slots" class="form-control"></div>
-                        <div class="col-md-3"><input v-model.number="trekForm.price" type="number" placeholder="Price" class="form-control"></div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Duration (days)</label>
+                            <input v-model.number="trekForm.duration_days" type="number" min="1" placeholder="e.g. 5" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Available Slots</label>
+                            <input v-model.number="trekForm.available_slots" type="number" min="0" placeholder="e.g. 10" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Price (₹)</label>
+                            <input v-model.number="trekForm.price" type="number" min="0" placeholder="e.g. 15000" class="form-control">
+                        </div>
                         <div class="col-md-3">
                             <label class="form-label small">Status</label>
                             <select v-model="trekForm.status" class="form-control">
@@ -136,7 +181,10 @@ const AdminDashboard = {
                         </div>
                         <div class="col-md-3"><label class="form-label small">Start Date</label><input v-model="trekForm.start_date" type="date" class="form-control"></div>
                         <div class="col-md-3"><label class="form-label small">End Date</label><input v-model="trekForm.end_date" type="date" class="form-control"></div>
-                        <div class="col-md-6"><textarea v-model="trekForm.description" placeholder="Description" class="form-control"></textarea></div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Description</label>
+                            <textarea v-model="trekForm.description" placeholder="Optional details about the trek" class="form-control"></textarea>
+                        </div>
                     </div>
                     <div class="mt-2">
                         <button class="btn btn-success me-2" @click="saveTrek">Save</button>
@@ -257,6 +305,7 @@ const AdminDashboard = {
                 </table>
                 </div>
             </div>
+            </div>
         </div>
     `,
     mounted() {
@@ -269,8 +318,8 @@ const AdminDashboard = {
     methods: {
         emptyTrekForm() {
             return {
-                name: '', location: '', difficulty: 'Easy', duration_days: 1,
-                available_slots: 1, price: 0, status: 'Pending',
+                name: '', location: '', difficulty: 'Easy', duration_days: null,
+                available_slots: null, price: null, status: 'Pending',
                 start_date: '', end_date: '', description: ''
             };
         },
@@ -281,12 +330,17 @@ const AdminDashboard = {
             this.activeTab = tab;
             this.error = '';
             this.message = '';
+            if (tab === 'overview') {
+                this.$nextTick(() => this.renderCharts());
+            }
         },
-        logout() { clearAuth(); this.$router.push('/login'); },
 
         async loadStats() {
             const r = await apiFetch('/admin/dashboard');
             this.stats = await r.json();
+            if (this.activeTab === 'overview') {
+                this.$nextTick(() => this.renderCharts());
+            }
         },
         async loadTreks() {
             const q = this.trekSearch ? `?q=${encodeURIComponent(this.trekSearch)}` : '';
@@ -397,6 +451,52 @@ const AdminDashboard = {
             } finally {
                 this.jobBusy = false;
             }
+        },
+
+        renderCharts() {
+            if (!this.stats || !this.$refs.popularChart) return;
+
+            // Destroy any previous instance on each canvas first — without
+            // this, calling `new Chart(...)` on a canvas that's already
+            // rendering a chart throws "Canvas is already in use".
+            Object.values(this.charts).forEach(c => c && c.destroy());
+
+            const palette = ['#2c6fa8', '#5b9bd5', '#8fc1e3', '#bcdcf0', '#dceaf5'];
+
+            this.charts.popular = new Chart(this.$refs.popularChart, {
+                type: 'bar',
+                data: {
+                    labels: this.stats.popular_treks.map(t => t.name),
+                    datasets: [{ label: 'Bookings', data: this.stats.popular_treks.map(t => t.count), backgroundColor: palette }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
+
+            this.charts.earning = new Chart(this.$refs.earningChart, {
+                type: 'bar',
+                data: {
+                    labels: this.stats.top_earning_treks.map(t => t.name),
+                    datasets: [{ label: 'Revenue (₹)', data: this.stats.top_earning_treks.map(t => t.total), backgroundColor: palette }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            this.charts.difficulty = new Chart(this.$refs.difficultyChart, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(this.stats.difficulty_breakdown),
+                    datasets: [{ data: Object.values(this.stats.difficulty_breakdown), backgroundColor: ['#8fc1e3', '#5b9bd5', '#2c6fa8'] }]
+                }
+            });
+
+            this.charts.month = new Chart(this.$refs.monthChart, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(this.stats.bookings_by_month),
+                    datasets: [{ label: 'Bookings', data: Object.values(this.stats.bookings_by_month), backgroundColor: '#5b9bd5' }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
         },
     }
 };

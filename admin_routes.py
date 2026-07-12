@@ -53,6 +53,51 @@ def dashboard(current_user):
         db.session.query(Booking.status, db.func.count(Booking.id)).group_by(Booking.status).all()
     )
 
+    # ---- Chart data (Milestone: UI polish) ----
+    # Kept as simple, separate queries rather than one giant join —
+    # each is easy to reason about and explain on its own.
+
+    # Most popular treks by number of bookings (top 5).
+    popular_treks = (
+        db.session.query(Trek.name, db.func.count(Booking.id).label('cnt'))
+        .join(Booking, Booking.trek_id == Trek.id)
+        .group_by(Trek.id)
+        .order_by(db.desc('cnt'))
+        .limit(5)
+        .all()
+    )
+
+    # Highest-earning treks by total amount actually paid (top 5).
+    top_earning_treks = (
+        db.session.query(Trek.name, db.func.sum(Booking.amount_paid).label('total'))
+        .join(Booking, Booking.trek_id == Trek.id)
+        .group_by(Trek.id)
+        .order_by(db.desc('total'))
+        .limit(5)
+        .all()
+    )
+
+    # Bookings split by trek difficulty (Easy/Moderate/Hard).
+    difficulty_breakdown = dict(
+        db.session.query(Trek.difficulty, db.func.count(Booking.id))
+        .join(Booking, Booking.trek_id == Trek.id)
+        .group_by(Trek.difficulty)
+        .all()
+    )
+
+    # Bookings per month (YYYY-MM), based on when the booking was made.
+    # Used as a simpler stand-in for a full date-wise heatmap — a real
+    # calendar heatmap needs an extra charting library beyond Chart.js,
+    # and this gives the same "when are trekkers booking" insight with
+    # a plain bar chart.
+    bookings_by_month_raw = (
+        db.session.query(db.func.strftime('%Y-%m', Booking.booking_date), db.func.count(Booking.id))
+        .group_by(db.func.strftime('%Y-%m', Booking.booking_date))
+        .order_by(db.func.strftime('%Y-%m', Booking.booking_date))
+        .all()
+    )
+    bookings_by_month = dict(bookings_by_month_raw)
+
     return jsonify({
         'total_treks': total_treks,
         'total_users': total_users,
@@ -61,6 +106,10 @@ def dashboard(current_user):
         'total_revenue': total_revenue,
         'treks_by_status': treks_by_status,
         'bookings_by_status': bookings_by_status,
+        'popular_treks': [{'name': n, 'count': c} for n, c in popular_treks],
+        'top_earning_treks': [{'name': n, 'total': total or 0.0} for n, total in top_earning_treks],
+        'difficulty_breakdown': difficulty_breakdown,
+        'bookings_by_month': bookings_by_month,
     })
 
 
@@ -89,6 +138,7 @@ def list_treks(current_user):
         'start_date': t.start_date.isoformat(),
         'end_date': t.end_date.isoformat(),
         'price': t.price,
+        'description': t.description,
         'assigned_staff_id': t.assigned_staff_id,
         'assigned_staff_name': t.assigned_staff.full_name if t.assigned_staff else None,
     } for t in treks])

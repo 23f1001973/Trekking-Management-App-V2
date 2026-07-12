@@ -17,23 +17,24 @@ const StaffDashboard = {
         };
     },
     template: `
-        <div class="container mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2>Trek Staff Dashboard</h2>
-                <div>
-                    <span class="me-3">{{ auth.full_name }} (staff)</span>
-                    <button class="btn btn-outline-danger btn-sm" @click="logout">Logout</button>
-                </div>
+        <div>
+            <trek-navbar title="Trek Staff Dashboard"></trek-navbar>
+            <div class="container mt-4">
+
+            <div v-if="error" class="alert alert-danger alert-dismissible">
+                {{ error }}
+                <button type="button" class="btn-close" @click="error = ''"></button>
+            </div>
+            <div v-if="message" class="alert alert-success alert-dismissible">
+                {{ message }}
+                <button type="button" class="btn-close" @click="message = ''"></button>
             </div>
 
-            <div v-if="error" class="alert alert-danger">{{ error }}</div>
-            <div v-if="message" class="alert alert-success">{{ message }}</div>
-
             <div class="row g-3 mb-4" v-if="stats">
-                <div class="col-md-4"><div class="card p-3"><h6>Assigned Treks</h6><h3>{{ stats.assigned_trek_count }}</h3></div></div>
-                <div class="col-md-4"><div class="card p-3"><h6>Registered Trekkers</h6><h3>{{ stats.registered_trekkers_count }}</h3></div></div>
+                <div class="col-md-4"><div class="card stat-card p-3 h-100"><h6>Assigned Treks</h6><h3>{{ stats.assigned_trek_count }}</h3></div></div>
+                <div class="col-md-4"><div class="card stat-card p-3 h-100"><h6>Registered Trekkers</h6><h3>{{ stats.registered_trekkers_count }}</h3></div></div>
                 <div class="col-md-4">
-                    <div class="card p-3">
+                    <div class="card p-3 h-100">
                         <h6>By Status</h6>
                         <div v-for="(count, status) in stats.treks_by_status" :key="status">{{ status }}: {{ count }}</div>
                     </div>
@@ -41,7 +42,7 @@ const StaffDashboard = {
             </div>
 
             <h4>Your Treks</h4>
-            <div class="card p-3">
+            <div class="card p-3 mb-3">
 <table class="table table-striped">
                 <thead>
                     <tr><th>Name</th><th>Location</th><th>Slots</th><th>Status</th><th>Registered</th><th>Actions</th></tr>
@@ -106,6 +107,7 @@ const StaffDashboard = {
                 </div>
                 <button class="btn btn-secondary btn-sm" @click="viewingParticipantsTrekId = null">Close</button>
             </div>
+            </div>
         </div>
     `,
     mounted() {
@@ -113,8 +115,6 @@ const StaffDashboard = {
         this.loadTreks();
     },
     methods: {
-        logout() { clearAuth(); this.$router.push('/login'); },
-
         async loadStats() {
             const r = await apiFetch('/staff/dashboard');
             this.stats = await r.json();

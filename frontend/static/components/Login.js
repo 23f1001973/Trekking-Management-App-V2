@@ -3,9 +3,12 @@ const Login = {
         return { email: '', password: '', error: '' };
     },
     template: `
-        <div class="row g-0 min-vh-100 align-items-center">
-            <!-- Left: branding text, sits directly on the page's blue background -->
+        <div class="row g-0 min-vh-100 align-items-center"
+             style="background: linear-gradient(rgba(234,244,251,0.55), rgba(234,244,251,0.55)),
+                    url('/static/images/login-bg.jpg') center center / cover no-repeat;">
+            <!-- Left: branding text -->
             <div class="col-md-6 d-flex flex-column justify-content-center align-items-center text-center p-5">
+                <p class="text-uppercase small fw-semibold mb-1" style="color:#2c6fa8; letter-spacing:1px;">Welcome to</p>
                 <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#2c6fa8" stroke-width="1.5" class="mb-3">
                     <path d="M3 20 L9 8 L13 15 L16 10 L21 20 Z" stroke-linejoin="round" stroke-linecap="round"/>
                     <circle cx="17" cy="6" r="2" stroke-linecap="round"/>
@@ -20,9 +23,9 @@ const Login = {
                 </div>
             </div>
 
-            <!-- Right: login form, in a white rounded card floating on the blue background -->
+            <!-- Right: login form, in a white rounded card floating on the background -->
             <div class="col-md-6 d-flex justify-content-center align-items-center p-4">
-                <div class="card p-4 shadow-sm" style="max-width:380px; width:100%; border-radius:1rem;">
+                <div class="card p-4 shadow" style="max-width:380px; width:100%; border-radius:1rem;">
                     <h2 class="mb-4">Login</h2>
                     <div v-if="error" class="alert alert-danger">{{ error }}</div>
                     <form @submit.prevent="submit">

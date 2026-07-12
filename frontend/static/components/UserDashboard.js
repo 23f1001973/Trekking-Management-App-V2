@@ -27,17 +27,18 @@ const UserDashboard = {
         };
     },
     template: `
-        <div class="container mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2>Trekker Dashboard</h2>
-                <div>
-                    <span class="me-3">{{ auth.full_name }} (trekker)</span>
-                    <button class="btn btn-outline-danger btn-sm" @click="logout">Logout</button>
-                </div>
-            </div>
+        <div>
+            <trek-navbar title="Trekker Dashboard"></trek-navbar>
+            <div class="container mt-4">
 
-            <div v-if="error" class="alert alert-danger">{{ error }}</div>
-            <div v-if="message" class="alert alert-success">{{ message }}</div>
+            <div v-if="error" class="alert alert-danger alert-dismissible">
+                {{ error }}
+                <button type="button" class="btn-close" @click="error = ''"></button>
+            </div>
+            <div v-if="message" class="alert alert-success alert-dismissible">
+                {{ message }}
+                <button type="button" class="btn-close" @click="message = ''"></button>
+            </div>
 
             <ul class="nav nav-tabs mb-3">
                 <li class="nav-item" v-for="tab in ['browse','history','profile']" :key="tab">
@@ -92,6 +93,23 @@ const UserDashboard = {
                     </button>
                 </div>
 
+                <!-- Dummy payment card — placed above the table on purpose,
+                     so it's immediately visible when triggered rather than
+                     getting lost below a long list of bookings. -->
+                <div v-if="payingBookingId" class="card p-3 mb-3" style="max-width:400px;">
+                    <h5>Payment — ₹{{ payingAmount }}</h5>
+                    <p class="text-muted small">This is a simulated payment for demo purposes. No real card is charged.</p>
+                    <input v-model="cardNumber" placeholder="Card Number (any digits)" class="form-control mb-2">
+                    <div class="row g-2">
+                        <div class="col-6"><input v-model="cardExpiry" placeholder="MM/YY" class="form-control"></div>
+                        <div class="col-6"><input v-model="cardCvv" placeholder="CVV" class="form-control"></div>
+                    </div>
+                    <div class="mt-2">
+                        <button class="btn btn-success me-2" @click="confirmPayment">Confirm Payment</button>
+                        <button class="btn btn-secondary" @click="payingBookingId = null">Cancel</button>
+                    </div>
+                </div>
+
                 <div class="card p-3">
 <table class="table table-striped">
                     <thead><tr><th>Trek</th><th>Location</th><th>Dates</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
@@ -135,20 +153,6 @@ const UserDashboard = {
                     <button class="btn btn-primary" @click="saveProfile">Save Changes</button>
                 </div>
             </div>
-
-            <!-- DUMMY PAYMENT MODAL -->
-            <div v-if="payingBookingId" class="card p-3 mt-3" style="max-width:400px;">
-                <h5>Payment — ₹{{ payingAmount }}</h5>
-                <p class="text-muted small">This is a simulated payment for demo purposes. No real card is charged.</p>
-                <input v-model="cardNumber" placeholder="Card Number (any digits)" class="form-control mb-2">
-                <div class="row g-2">
-                    <div class="col-6"><input v-model="cardExpiry" placeholder="MM/YY" class="form-control"></div>
-                    <div class="col-6"><input v-model="cardCvv" placeholder="CVV" class="form-control"></div>
-                </div>
-                <div class="mt-2">
-                    <button class="btn btn-success me-2" @click="confirmPayment">Confirm Payment</button>
-                    <button class="btn btn-secondary" @click="payingBookingId = null">Cancel</button>
-                </div>
             </div>
         </div>
     `,
@@ -158,7 +162,6 @@ const UserDashboard = {
         this.loadProfile();
     },
     methods: {
-        logout() { clearAuth(); this.$router.push('/login'); },
         switchTab(tab) {
             this.activeTab = tab;
             this.error = ''; this.message = '';

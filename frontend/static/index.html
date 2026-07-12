@@ -5,12 +5,51 @@
     <title>Trekking Management App</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        /* Light blue background across the whole app — every card
-           (Bootstrap's default .card is white with rounded corners
-           and a light border already) sits on top of this. One rule,
-           easy to tweak the hex value if you want a different shade. */
+        /* ---- Background ----
+           A subtle, washed-out background photo behind every page
+           (dashboards included), with a strong light-blue overlay so
+           dense tables/cards stay easy to read. To use your own image,
+           place it at frontend/static/images/app-bg.jpg — this one
+           rule controls the background on every page, so you never
+           need to touch individual dashboard files to change it. */
         body {
             background-color: #eaf4fb;
+            background-image: linear-gradient(rgba(234,244,251,0.88), rgba(234,244,251,0.88)),
+                               url('/static/images/app-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        /* ---- Centralized card sizing ----
+           One rule for every .card in the app: same rounded corners,
+           same border, same shadow. Change it here once instead of
+           editing every dashboard file. Cards of genuinely different
+           content (a stat box vs. a table vs. a form) will still be
+           different sizes because their content differs — this just
+           makes cards of the SAME kind (e.g. the 4 stat boxes on the
+           Admin overview) look uniform, via Bootstrap's row/col grid
+           doing the width, and this rule doing consistent styling. */
+        .card {
+            border-radius: 0.75rem;
+            border: 1px solid #dfe9f2;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        /* Stat-box cards (the small number cards on Overview tabs) —
+           gives them a consistent minimum height so a 1-digit stat and
+           a longer one don't visibly wobble in size next to each other. */
+        .stat-card {
+            min-height: 110px;
+        }
+
+        /* Logout button glows red on hover — a small visual cue that
+           this is a "leave" action, distinct from the navbar's blue. */
+        .btn-logout:hover {
+            background-color: #dc3545;
+            border-color: #dc3545;
+            color: white;
+            box-shadow: 0 0 10px rgba(220, 53, 69, 0.7);
         }
     </style>
 </head>
@@ -24,11 +63,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.16/vue.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-router/3.6.5/vue-router.min.js"></script>
 
+    <!-- Chart.js, for the Admin dashboard's charts. -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
     <!-- Shared helpers first, then each page/dashboard component,
          then app.js last (it wires them all into the router and
          mounts the app). Order matters here since these are plain
          globals, not ES module imports. -->
     <script src="/static/auth.js"></script>
+    <script src="/static/components/Navbar.js"></script>
     <script src="/static/components/Login.js"></script>
     <script src="/static/components/Register.js"></script>
     <script src="/static/components/AdminDashboard.js"></script>

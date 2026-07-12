@@ -16,7 +16,9 @@ EXPORTS_DIR = os.path.join(os.path.dirname(__file__), 'exports')
 def daily_trek_reminders():
     """
     Runs once a day (see the beat schedule in app.py). Emails every
-    trekker who has a 'Booked' booking on a trek starting tomorrow.
+    trekker who has a 'Booked' booking on a trek starting tomorrow —
+    with a packing checklist and safety guidelines included, not just
+    a bare "your trek is tomorrow" line.
     """
     bookings = get_upcoming_trek_bookings(days_ahead=1)
 
@@ -26,8 +28,32 @@ def daily_trek_reminders():
         html = f"""
             <p>Hi {booking.user.full_name},</p>
             <p>This is a reminder that your trek <strong>{booking.trek.name}</strong>
-            in {booking.trek.location} starts tomorrow ({booking.trek.start_date}).</p>
-            <p>Pack your bags and get ready!</p>
+            in {booking.trek.location} starts tomorrow ({booking.trek.start_date}).
+            Difficulty: <strong>{booking.trek.difficulty}</strong>,
+            Duration: <strong>{booking.trek.duration_days} day(s)</strong>.</p>
+
+            <p><strong>What to pack:</strong></p>
+            <ul>
+                <li>Sturdy trekking shoes and comfortable socks</li>
+                <li>Weather-appropriate clothing (layers recommended)</li>
+                <li>Rain jacket / poncho</li>
+                <li>Water bottle and energy snacks</li>
+                <li>Basic first-aid kit and any personal medication</li>
+                <li>Headlamp or torch with spare batteries</li>
+                <li>Sunscreen, sunglasses, and a cap or hat</li>
+                <li>Valid ID proof</li>
+            </ul>
+
+            <p><strong>Safety guidelines:</strong></p>
+            <ul>
+                <li>Always stay within sight of your group and trek staff</li>
+                <li>Inform trek staff immediately if you feel unwell</li>
+                <li>Stay hydrated and pace yourself, especially at altitude</li>
+                <li>Do not stray from marked trails</li>
+                <li>Carry emergency contact details with you at all times</li>
+            </ul>
+
+            <p>Pack your bags and get ready — see you on the trail!</p>
         """
         send_email(booking.user.email, subject, html)
         sent += 1

@@ -97,10 +97,6 @@ Verify:
 which MailHog
 ```
 
-**Note:** if `http://localhost:8025` doesn't load in the browser (a
-WSL2 networking quirk on some machines), run `hostname -I` inside WSL
-and use the first IP shown instead, e.g. `http://172.19.181.46:8025`.
-
 ### 10. Running the app — 5 processes, each in its own terminal
 
 Every terminal below needs the virtual environment activated first:
@@ -123,6 +119,10 @@ Should print `PONG`.
 ```bash
 MailHog
 ```
+**Note:** if `http://localhost:8025` doesn't load in the browser (a
+WSL2 networking quirk on some machines), run `hostname -I` inside WSL
+and use the first IP shown instead, e.g. `http://172.19.181.46:8025`.
+
 
 **Terminal 3 — Flask app** (leave running):
 

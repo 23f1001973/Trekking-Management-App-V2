@@ -5,6 +5,7 @@
 // AdminDashboard, etc.) are already available as globals here.
 
 Vue.use(VueRouter);
+Vue.component('trek-navbar', Navbar);
 
 const routes = [
     { path: '/', redirect: '/login' },
